@@ -1,5 +1,14 @@
+import React from 'react';
 import { Link } from 'react-router-dom';
 
-export default function NotFoundPage() {
-  return <main className="empty-page"><span className="eyebrow">404 · Page not found</span><h1>That page isn’t here.</h1><Link className="btn btn-primary" to="/">Go to your study space</Link></main>;
-}
+const NotFoundPage = () => {
+  return (
+    <div style={{ textAlign: 'center', padding: '4rem 1rem' }}>
+      <h1>404 - Page Not Found</h1>
+      <p>Sorry, the page you are looking for does not exist.</p>
+      <Link to="/">Go Back Home</Link>
+    </div>
+  );
+};
+
+export default NotFoundPage;
