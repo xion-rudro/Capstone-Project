@@ -11,7 +11,11 @@ import authRoutes from './routes/authRoutes.js';
 import documentRoutes from './routes/documentRoutes.js';
 import flashcardRoutes from './routes/flashcardRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
+import quizRoutes from './routes/quizRoutes.js';
+import progressRoutes from './routes/progressRoutes.js';
 import subjectRoutes from './routes/subjectRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
+
 // Initialize Express app
 const app = express();
 
@@ -19,7 +23,7 @@ const app = express();
 app.use(
   cors({
     origin: '*',
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
@@ -33,7 +37,12 @@ app.use('/api/documents', documentRoutes);
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/flashcards', flashcardRoutes);
 app.use('/api/ai', aiRoutes);
-
+app.use('/api/quizzes', quizRoutes);
+app.use('/api/progress', progressRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/notes', notesRoutes);
+app.use('/api/whiteboards', whiteboardRoutes);
+app.use('/api/progress/mastery', masteryRoutes);
 // 404 handler
 app.use((req, res) => {
   res.status(404).json({

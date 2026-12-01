@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { createAdminToken, isAdminConfigured, isConfiguredAdminEmail, verifyAdminPassword } from '../utils/adminAuth.js';
 
 // Generate JWT Token
 const generateToken = (id) => {
@@ -12,6 +13,10 @@ const generateToken = (id) => {
 export const register = async (req, res, next) => {
   try {
     const { username, email, password } = req.body;
+
+    if (isConfiguredAdminEmail(email)) {
+      return res.status(409).json({ success: false, error: 'This email is reserved for administrator access', statusCode: 409 });
+    }
 
     // Check if email OR username already exists
     const userExists = await User.findOne({ $or: [{ email }, { username }] });
@@ -30,6 +35,7 @@ export const register = async (req, res, next) => {
       username,
       email,
       password,
+      lastActiveAt: new Date(),
     });
 
     const token = generateToken(user._id);
@@ -41,6 +47,7 @@ export const register = async (req, res, next) => {
         username: user.username,
         email: user.email,
         profileImage: user.profileImage,
+        isAdmin: false,
       },
       token,
       message: 'Registration successful',
@@ -64,6 +71,22 @@ export const login = async (req, res, next) => {
       });
     }
 
+    if (isConfiguredAdminEmail(email)) {
+      if (!isAdminConfigured()) {
+        return res.status(503).json({ success: false, error: 'Administrator login is not configured', statusCode: 503 });
+      }
+      if (!(await verifyAdminPassword(password))) {
+        return res.status(401).json({ success: false, error: 'Invalid credentials', statusCode: 401 });
+      }
+      const adminEmail = process.env.ADMIN_EMAIL.trim().toLowerCase();
+      return res.status(200).json({
+        success: true,
+        user: { id: 'admin', username: 'Administrator', email: adminEmail, isAdmin: true },
+        token: createAdminToken(adminEmail),
+        message: 'Administrator login successful',
+      });
+    }
+
     // Check for user (include password for comparison)
     const user = await User.findOne({ email }).select('+password');
     if (!user) {
@@ -72,6 +95,10 @@ export const login = async (req, res, next) => {
         error: 'Invalid credentials',
         statusCode: 401,
       });
+    }
+
+    if (user.isBlocked) {
+      return res.status(403).json({ success: false, error: 'This account has been blocked', statusCode: 403 });
     }
 
     // Check password
@@ -84,6 +111,9 @@ export const login = async (req, res, next) => {
       });
     }
 
+    user.lastActiveAt = new Date();
+    await user.save();
+
     // Generate token
     const token = generateToken(user._id);
 
@@ -94,6 +124,7 @@ export const login = async (req, res, next) => {
         username: user.username,
         email: user.email,
         profileImage: user.profileImage,
+        isAdmin: false,
       },
       token,
       message: 'Login successful',

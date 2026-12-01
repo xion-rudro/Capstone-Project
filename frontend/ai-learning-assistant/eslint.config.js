@@ -17,5 +17,16 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      // The core rule does not recognize identifiers used only in JSX.
+      'no-unused-vars': [
+        'error',
+        {
+          varsIgnorePattern: '^[A-Z_]',
+          argsIgnorePattern: '^_|^[A-Z]',
+          caughtErrorsIgnorePattern: '^_',
+        },
+      ],
+    },
   },
 ])
