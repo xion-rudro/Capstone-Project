@@ -8,6 +8,7 @@ import {
   changePassword,
 } from '../controllers/authController.js';
 import protect from '../middleware/auth.js';
+import adminLoginRateLimit from '../middleware/adminLoginRateLimit.js';
 
 const router = express.Router();
 
@@ -49,7 +50,7 @@ const loginValidation = [
 ];
 
 router.post('/register', registerValidation, validateRequest, register);
-router.post('/login', loginValidation, validateRequest, login);
+router.post('/login', loginValidation, validateRequest, adminLoginRateLimit, login);
 
 router.get('/profile', protect, getProfile);
 router.put('/profile', protect, updateProfile);

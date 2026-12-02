@@ -45,6 +45,7 @@ app.use('/api/progress', progressRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/notes', notesRoutes);
 app.use('/api/whiteboards', whiteboardRoutes);
+app.use('/api/progress/mastery', masteryRoutes);
 // 404 handler
 app.use((req, res) => {
   res.status(404).json({

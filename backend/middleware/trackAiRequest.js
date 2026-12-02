@@ -1,17 +1,26 @@
-import mongoose from 'mongoose';
+import AiRequest from '../models/AiRequest.js';
 
-const aiRequestSchema = new mongoose.Schema(
-  {
-    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    action: { type: String, required: true, maxlength: 100 },
-    status: { type: String, enum: ['success', 'failed'], required: true },
-    statusCode: { type: Number, required: true },
-    durationMs: { type: Number, required: true, min: 0 },
-  },
-  { timestamps: { createdAt: true, updatedAt: false } }
-);
+const getActionName = (req) => {
+  const segments = req.path.split('/').filter(Boolean);
+  if (segments[0] === 'chat-history' && segments.length > 1) segments[1] = ':documentId';
+  return `${req.method} /${segments.join('/')}`;
+};
 
-aiRequestSchema.index({ createdAt: -1 });
+const trackAiRequest = (req, res, next) => {
+  const startedAt = Date.now();
+  const action = getActionName(req);
 
-const AiRequest = mongoose.model('AiRequest', aiRequestSchema);
-export default AiRequest;
+  res.once('finish', () => {
+    AiRequest.create({
+      userId: req.user._id,
+      action,
+      status: res.statusCode >= 400 ? 'failed' : 'success',
+      statusCode: res.statusCode,
+      durationMs: Date.now() - startedAt,
+    }).catch((error) => console.warn('Could not record AI request:', error.message));
+  });
+
+  next();
+};
+
+export default trackAiRequest;

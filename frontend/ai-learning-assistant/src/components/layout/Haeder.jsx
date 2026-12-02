@@ -9,9 +9,11 @@ const getPageTitle = (pathname) => {
   if (pathname.startsWith('/documents/')) return pathname.includes('/flashcards') ? 'Flashcard practice' : 'Study document';
   if (pathname.startsWith('/flashcards')) return 'Flashcards';
   if (pathname.startsWith('/study-plan')) return 'Study plan';
+  if (pathname.startsWith('/mastery')) return 'Review recommendations';
   if (pathname.startsWith('/notes')) return 'Notes & bookmarks';
   if (pathname.startsWith('/whiteboard')) return 'Whiteboard';
-  
+  if (pathname.startsWith('/quizzes')) return pathname.endsWith('/results') ? 'Quiz results' : 'Quiz practice';
+  if (pathname.startsWith('/profile')) return 'Your profile';
   return 'AI Learning Assistant';
 };
 
