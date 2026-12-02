@@ -13,6 +13,7 @@ export const API_PATHS = {
     GET_DOCUMENTS: "/api/documents",
     GET_DOCUMENT_BY_ID: (id) => `/api/documents/${id}`,
     GET_DOCUMENT_FILE: (id) => `/api/documents/${id}/file`,
+    GET_DOCUMENT_PAGE: (id, pageNumber) => `/api/documents/${id}/pages/${pageNumber}`,
     UPDATE_DOCUMENT: (id) => `/api/documents/${id}`,
     DELETE_DOCUMENT: (id) => `/api/documents/${id}`,
   },
@@ -23,8 +24,12 @@ export const API_PATHS = {
   },
   AI: {
     GENERATE_FLASHCARDS: "/api/ai/generate-flashcards",
-    
+    GENERATE_QUIZ: "/api/ai/generate-quiz",
+    GENERATE_SUMMARY: "/api/ai/generate-summary",
+    CHAT: "/api/ai/chat",
     EXPLAIN_CONCEPT: "/api/ai/explain-concept",
+    MIND_MAP: '/api/ai/mind-map',
+    WHITEBOARD_ASSIST: '/api/ai/whiteboard-assist',
     GET_CHAT_HISTORY: (documentId) => `/api/ai/chat-history/${documentId}`,
   },
   FLASHCARDS: {
@@ -34,8 +39,35 @@ export const API_PATHS = {
     TOGGLE_STAR: (cardId) => `/api/flashcards/${cardId}/star`,
     DELETE_FLASHCARD_SET: (id) => `/api/flashcards/${id}`,
   },
-  
+  QUIZZES: {
+    GET_QUIZZES_FOR_DOC: (documentId) => `/api/quizzes/${documentId}`,
+    GET_QUIZ_BY_ID: (id) => `/api/quizzes/quiz/${id}`,
+    SUBMIT_QUIZ: (id) => `/api/quizzes/${id}/submit`,
+    GET_QUIZ_RESULTS: (id) => `/api/quizzes/${id}/results`,
+    DELETE_QUIZ: (id) => `/api/quizzes/${id}`,
+  },
   PROGRESS: {
     GET_DASHBOARD: "/api/progress/dashboard",
+    GET_STUDY_PLAN: "/api/progress/study-plan",
+    CREATE_STUDY_PLAN: "/api/progress/study-plan",
+  },
+  NOTES: {
+    LIST: '/api/notes',
+    CREATE: '/api/notes',
+    UPDATE: (id) => `/api/notes/${id}`,
+    DELETE: (id) => `/api/notes/${id}`,
+  },
+  WHITEBOARDS: {
+    GET: '/api/whiteboards',
+    SAVE: '/api/whiteboards',
+    IMPORT: '/api/whiteboards/import',
+  },
+  
+  ADMIN: {
+    LOGIN: "/api/admin/auth/login",
+    DASHBOARD: "/api/admin/dashboard",
+    USERS: "/api/admin/users",
+    BLOCK_USER: (id) => `/api/admin/users/${id}/block`,
+    DELETE_USER: (id) => `/api/admin/users/${id}`,
   },
 };

@@ -28,10 +28,11 @@ const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    const signedInAsAdmin = Boolean(auth.user?.isAdmin);
     window.localStorage.removeItem('token');
     window.localStorage.removeItem('user');
     setAuth({ token: null, user: null });
-    window.location.assign('/login');
+    window.location.assign(signedInAsAdmin ? '/admin/login' : '/login');
   };
 
   const updateUser = (updatedUserData) => {

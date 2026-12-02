@@ -1317,3 +1317,16 @@ body {
 .chat-assistant-message .markdown-renderer :is(p, ul, ol, li, blockquote) {
   color: #334155;
 }
+
+.whiteboard-note-editor:empty::before {
+  color: #9aa8b8;
+  content: attr(data-placeholder);
+  pointer-events: none;
+}
+
+.whiteboard-note-editor mark {
+  border-radius: 0.2em;
+  color: #573d00;
+  background: #fff0a8;
+  box-shadow: 0 0 0 2px #fff0a8;
+}
