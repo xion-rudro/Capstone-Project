@@ -27,6 +27,61 @@ const getStudyStreak = (flashcardSets, quizzes) => {
   return streak;
 };
 
+const buildRecommendations = (quizzes, documents, flashcardSets, subjects) => {
+  const documentsById = new Map(documents.map((document) => [String(document._id), document]));
+  const subjectsById = new Map(subjects.map((subject) => [String(subject._id), subject]));
+  const topicResults = new Map();
+
+  quizzes.filter((quiz) => quiz.completedAt).forEach((quiz) => {
+    const document = documentsById.get(String(quiz.documentId?._id || quiz.documentId));
+    if (!document) return;
+
+    const subject = subjectsById.get(String(document.subjectId));
+    const topic = subject && document.topicId ? subject.topics.id(document.topicId) : null;
+    const key = topic ? String(topic._id) : String(document._id);
+    const entry = topicResults.get(key) || {
+      id: key,
+      topicId: topic ? String(topic._id) : null,
+      topic: topic?.name || document.title,
+      subject: subject?.name || 'Uncategorized',
+      scores: [],
+      documents: new Map(),
+      quizzes: [],
+    };
+    entry.scores.push(quiz.score);
+    entry.documents.set(String(document._id), document);
+    entry.quizzes.push(quiz);
+    topicResults.set(key, entry);
+  });
+
+  return [...topicResults.values()]
+    .map((entry) => {
+      const averageScore = Math.round(entry.scores.reduce((sum, score) => sum + score, 0) / entry.scores.length);
+      const topicDocuments = [...entry.documents.values()];
+      const documentIds = new Set(topicDocuments.map((document) => String(document._id)));
+      const relatedFlashcards = flashcardSets.filter((set) => documentIds.has(String(set.documentId?._id || set.documentId)));
+      return {
+        id: entry.id,
+        topicId: entry.topicId,
+        topic: entry.topic,
+        subject: entry.subject,
+        averageScore,
+        attempts: entry.scores.length,
+        documentId: topicDocuments[0]?._id,
+        documentTitle: topicDocuments[0]?.title,
+        documentCount: topicDocuments.length,
+        flashcardSetCount: relatedFlashcards.length,
+        quizCount: entry.quizzes.length,
+        message: averageScore < 80
+          ? `Your average is ${averageScore}%. Review this topic, then try another quiz.`
+          : `You are doing well here. Keep this topic fresh with a quick practice session.`,
+      };
+    })
+    .filter((recommendation) => recommendation.averageScore < 80)
+    .sort((left, right) => left.averageScore - right.averageScore)
+    .slice(0, 5);
+};
+
 const buildRecentActivity = (documents, quizzes, flashcardSets) => {
   const activities = [
     ...documents.map((document) => ({

@@ -62,7 +62,7 @@ export const API_PATHS = {
     SAVE: '/api/whiteboards',
     IMPORT: '/api/whiteboards/import',
   },
-  
+  MASTERY: { GET: '/api/progress/mastery' },
   ADMIN: {
     LOGIN: "/api/admin/auth/login",
     DASHBOARD: "/api/admin/dashboard",

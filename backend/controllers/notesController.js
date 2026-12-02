@@ -35,23 +35,16 @@ export const listNotes = async (req, res, next) => {
 export const createNote = async (req, res, next) => {
   try {
     const { documentId, pageNumber, type = 'note', title = '', content = '', selectedText = '', color = 'yellow' } = req.body;
-    if (!mongoose.isValidObjectId(documentId)) 
-      return res.status(400).json({ success: false, error: 'Choose a valid document' });
-    if (!noteTypes.has(type)) 
-      return res.status(400).json({ success: false, error: 'Invalid note type' });
-    if (!colors.has(color)) 
-      return res.status(400).json({ success: false, error: 'Invalid highlight color' });
+    if (!mongoose.isValidObjectId(documentId)) return res.status(400).json({ success: false, error: 'Choose a valid document' });
+    if (!noteTypes.has(type)) return res.status(400).json({ success: false, error: 'Invalid note type' });
+    if (!colors.has(color)) return res.status(400).json({ success: false, error: 'Invalid highlight color' });
     const hasPageNumber = pageNumber !== undefined && pageNumber !== null && pageNumber !== '';
-    if (hasPageNumber && (!Number.isInteger(Number(pageNumber)) || Number(pageNumber) < 1)) 
-      return res.status(400).json({ success: false, error: 'Page number must be at least 1' });
-    if (!hasPageNumber && !['summary', 'chat', 'ai-explanation'].includes(type)) 
-      return res.status(400).json({ success: false, error: 'Choose a page for this saved item' });
+    if (hasPageNumber && (!Number.isInteger(Number(pageNumber)) || Number(pageNumber) < 1)) return res.status(400).json({ success: false, error: 'Page number must be at least 1' });
+    if (!hasPageNumber && !['summary', 'chat', 'ai-explanation'].includes(type)) return res.status(400).json({ success: false, error: 'Choose a page for this saved item' });
     const document = await Document.findOne({ _id: documentId, userId: req.user._id }).select('_id subjectId topicId numPages');
     if (!document) return res.status(404).json({ success: false, error: 'Document not found' });
-    if (hasPageNumber && document.numPages && Number(pageNumber) > document.numPages)
-       return res.status(400).json({ success: false, error: 'Page number is beyond this document' });
-    if (type !== 'bookmark' && !clean(content, 10000) && !clean(selectedText, 5000)) 
-      return res.status(400).json({ success: false, error: 'Add note text or a selected passage' });
+    if (hasPageNumber && document.numPages && Number(pageNumber) > document.numPages) return res.status(400).json({ success: false, error: 'Page number is beyond this document' });
+    if (type !== 'bookmark' && !clean(content, 10000) && !clean(selectedText, 5000)) return res.status(400).json({ success: false, error: 'Add note text or a selected passage' });
 
     const noteData = {
       userId: req.user._id, documentId: document._id, subjectId: document.subjectId || null, topicId: document.topicId || null,
@@ -66,8 +59,7 @@ export const createNote = async (req, res, next) => {
 
 export const updateNote = async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) 
-      return res.status(404).json({ success: false, error: 'Note not found' });
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ success: false, error: 'Note not found' });
     const note = await StudyNote.findOne({ _id: req.params.id, userId: req.user._id });
     if (!note) return res.status(404).json({ success: false, error: 'Note not found' });
     const { title, content, selectedText, color, pageNumber } = req.body;
@@ -75,15 +67,13 @@ export const updateNote = async (req, res, next) => {
     if (content !== undefined) note.content = clean(content, 10000);
     if (selectedText !== undefined) note.selectedText = clean(selectedText, 5000);
     if (color !== undefined) {
-      if (!colors.has(color)) 
-        return res.status(400).json({ success: false, error: 'Invalid highlight color' });
+      if (!colors.has(color)) return res.status(400).json({ success: false, error: 'Invalid highlight color' });
       note.color = color;
     }
     if (pageNumber !== undefined) {
       const page = Number(pageNumber);
       const document = await Document.findOne({ _id: note.documentId, userId: req.user._id }).select('numPages');
-      if (!Number.isInteger(page) || page < 1 || (document?.numPages && page > document.numPages)) 
-        return res.status(400).json({ success: false, error: 'Invalid page number' });
+      if (!Number.isInteger(page) || page < 1 || (document?.numPages && page > document.numPages)) return res.status(400).json({ success: false, error: 'Invalid page number' });
       note.pageNumber = page;
     }
     await note.save();
@@ -95,8 +85,7 @@ export const deleteNote = async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ success: false, error: 'Note not found' });
     const note = await StudyNote.findOneAndDelete({ _id: req.params.id, userId: req.user._id });
-    if (!note)
-       return res.status(404).json({ success: false, error: 'Note not found' });
+    if (!note) return res.status(404).json({ success: false, error: 'Note not found' });
     return res.status(200).json({ success: true, message: 'Saved item deleted' });
   } catch (error) { return next(error); }
 };
