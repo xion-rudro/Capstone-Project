@@ -11,10 +11,16 @@ import DocumentListPage from './pages/Documents/DocumentListPage';
 import DocumentDetailPage from './pages/Documents/DocumentsDetailPage';
 import FlashcardsListPage from './pages/Flashcards/FlashcardsListPage';
 import FlashcardPage from './pages/Flashcards/FlashcardPage';
+import QuizTakePage from './pages/Quizzes/QuizTakePage';
+import QuizResultPage from './pages/Quizzes/QuizResultPage';
 import ProfilePage from './pages/Profile/ProfilePage';
 import StudyPlanPage from './pages/StudyPlan/StudyPlanPage';
 import WhiteboardPage from './pages/Whiteboard/WhiteboardPage';
+import MasteryPage from './pages/Mastery/MasteryPage';
 import NotesPage from './pages/Notes/NotesPage';
+import AdminLoginPage from './pages/Admin/AdminLoginPage';
+import AdminDashboardPage from './pages/Admin/AdminDashboardPage';
+import AdminProtectedRoute from './components/auth/AdminProtectedRoute';
 
 const WhiteboardRoute = () => {
   const location = useLocation();
@@ -56,6 +62,8 @@ const App = () => {
       <Route element={<ProtectedRoute />}>
       <Route path='/dashboard' element={<DashboardPage />} />
       <Route path='/study-plan' element={<StudyPlanPage />} />
+      <Route path='/revision' element={<Navigate to='/mastery' replace />} />
+      <Route path='/mastery' element={<MasteryPage />} />
       <Route path='/notes' element={<NotesPage />} />
       <Route path='/whiteboard' element={<WhiteboardRoute />} />
       <Route path='/documents' element={<DocumentListPage />} />
@@ -63,6 +71,8 @@ const App = () => {
       <Route path='/flashcards' element={<FlashcardsListPage />} />
       <Route path='/documents/:id/flashcards' element={<FlashcardPage />} />
       <Route path='/documents/:id/flashcards/:setId' element={<FlashcardPage />} />
+      <Route path='/quizzes/:quizId' element={<QuizTakePage />} />
+      <Route path='/quizzes/:quizId/results' element={<QuizResultPage />} />
       <Route path='/profile' element={<ProfilePage />} />
       </Route>
 
