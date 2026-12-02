@@ -23,11 +23,11 @@ const getFlashcardsForDocument = async (documentId) => {
   }
 };
 
-const reviewFlashcard = async (cardId) => {
+const reviewFlashcard = async (cardId, rating = 'good') => {
   try {
     const response = await axiosInstance.post(
       API_PATHS.FLASHCARDS.REVIEW_FLASHCARD(cardId),
-      {}
+      { rating }
     );
     return response.data;
   } catch (error) {

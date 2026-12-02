@@ -2,9 +2,11 @@ import Document from '../models/Document.js';
 import Flashcard from '../models/Flashcard.js';
 import Quiz from '../models/Quiz.js';
 import ChatHistory from '../models/ChatHistory.js';
+import StudyNote from '../models/StudyNote.js';
+import Whiteboard from '../models/Whiteboard.js';
 import Subject from '../models/Subject.js';
 import { extractTextFromPDF } from '../utils/pdfParser.js';
-import { chunkText } from '../utils/textChunker.js';
+import { chunkPages } from '../utils/textChunker.js';
 import fs from 'fs/promises';
 import { createReadStream } from 'fs';
 import path from 'path';
@@ -102,15 +104,17 @@ export const uploadDocument = async (req, res, next) => {
 // Extract and chunk the PDF after its bytes have been safely stored in GridFS.
 const processPDF = async (documentId, pdfBuffer) => {
   try {
-    const { text } = await extractTextFromPDF(pdfBuffer);
+    const { text, pages, numPages } = await extractTextFromPDF(pdfBuffer);
 
-    // Create chunks
-    const chunks = chunkText(text, 500, 50);
+    // Keep each indexed chunk attached to the real page parsed from the PDF.
+    const chunks = chunkPages(pages, 500, 50);
 
     // Update document
     await Document.findByIdAndUpdate(documentId, {
       extractedText: text,
-      chunks: chunks,
+      numPages,
+      pages: pages.map((page) => ({ pageNumber: page.num, text: page.text })),
+      chunks,
       status: 'ready',
     });
 
@@ -121,6 +125,48 @@ const processPDF = async (documentId, pdfBuffer) => {
       status: 'failed',
     });
   }
+};
+
+const streamPdfBuffer = (stream) => new Promise((resolve, reject) => {
+  const parts = [];
+  stream.on('data', (part) => parts.push(part));
+  stream.once('error', reject);
+  stream.once('end', () => resolve(Buffer.concat(parts)));
+});
+
+export const getDocumentPage = async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ success: false, error: 'Document not found' });
+    const pageNumber = Number(req.params.pageNumber);
+    if (!Number.isInteger(pageNumber) || pageNumber < 1) return res.status(400).json({ success: false, error: 'Page number must be at least 1' });
+    const document = await Document.findOne({ _id: req.params.id, userId: req.user._id }).select('fileId filePath fileName numPages pages status');
+    if (!document) return res.status(404).json({ success: false, error: 'Document not found' });
+    if (document.status !== 'ready') return res.status(409).json({ success: false, error: 'PDF is still processing' });
+
+    if (!document.pages?.length) {
+      let pdfBuffer;
+      if (document.fileId) {
+        const bucket = getGridFSBucket();
+        const [storedFile] = await bucket.find({ _id: document.fileId, 'metadata.userId': req.user._id }).limit(1).toArray();
+        if (!storedFile) return res.status(404).json({ success: false, error: 'PDF file not found' });
+        pdfBuffer = await streamPdfBuffer(bucket.openDownloadStream(document.fileId));
+      } else if (document.filePath) {
+        const legacyPath = path.join(__dirname, '../uploads/documents', path.basename(document.filePath));
+        pdfBuffer = await fs.readFile(legacyPath);
+      }
+      if (!pdfBuffer) return res.status(404).json({ success: false, error: 'PDF file not found' });
+      const parsed = await extractTextFromPDF(pdfBuffer);
+      document.numPages = parsed.numPages;
+      document.pages = parsed.pages.map((page) => ({ pageNumber: page.num, text: page.text }));
+      document.chunks = chunkPages(parsed.pages, 500, 50);
+      document.extractedText = parsed.text;
+      await document.save();
+    }
+
+    const page = document.pages.find((item) => item.pageNumber === pageNumber);
+    if (!page) return res.status(404).json({ success: false, error: 'Page not found' });
+    return res.status(200).json({ success: true, data: { pageNumber: page.pageNumber, text: page.text, numPages: document.numPages } });
+  } catch (error) { return next(error); }
 };
 
 // @desc    Stream a PDF from MongoDB GridFS (or an older local upload)
@@ -229,6 +275,7 @@ export const getDocuments = async (req, res, next) => {
         $project: {
           extractedText: 0,
           chunks: 0,
+          pages: 0,
           flashcardSets: 0,
           quizzes: 0,
         },
@@ -288,6 +335,9 @@ export const getDocument = async (req, res, next) => {
 
     // Combine document data with counts
     const documentData = document.toObject();
+    delete documentData.extractedText;
+    delete documentData.chunks;
+    delete documentData.pages;
     documentData.flashcardCount = flashcardCount;
     documentData.quizCount = quizCount;
 
@@ -333,6 +383,8 @@ export const deleteDocument = async (req, res, next) => {
       Flashcard.deleteMany({ documentId: document._id, userId: req.user._id }),
       Quiz.deleteMany({ documentId: document._id, userId: req.user._id }),
       ChatHistory.deleteMany({ documentId: document._id, userId: req.user._id }),
+      StudyNote.deleteMany({ documentId: document._id, userId: req.user._id }),
+      Whiteboard.deleteMany({ documentId: document._id, userId: req.user._id }),
     ]);
 
     res.status(200).json({

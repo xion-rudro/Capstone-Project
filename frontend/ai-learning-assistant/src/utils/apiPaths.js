@@ -13,6 +13,7 @@ export const API_PATHS = {
     GET_DOCUMENTS: "/api/documents",
     GET_DOCUMENT_BY_ID: (id) => `/api/documents/${id}`,
     GET_DOCUMENT_FILE: (id) => `/api/documents/${id}/file`,
+    GET_DOCUMENT_PAGE: (id, pageNumber) => `/api/documents/${id}/pages/${pageNumber}`,
     UPDATE_DOCUMENT: (id) => `/api/documents/${id}`,
     DELETE_DOCUMENT: (id) => `/api/documents/${id}`,
   },
@@ -34,8 +35,17 @@ export const API_PATHS = {
     TOGGLE_STAR: (cardId) => `/api/flashcards/${cardId}/star`,
     DELETE_FLASHCARD_SET: (id) => `/api/flashcards/${id}`,
   },
-  
-  PROGRESS: {
-    GET_DASHBOARD: "/api/progress/dashboard",
+   NOTES: {
+    LIST: '/api/notes',
+    CREATE: '/api/notes',
+    UPDATE: (id) => `/api/notes/${id}`,
+    DELETE: (id) => `/api/notes/${id}`,
   },
+  WHITEBOARDS: {
+    GET: '/api/whiteboards',
+    SAVE: '/api/whiteboards',
+    IMPORT: '/api/whiteboards/import',
+  },
+  
+  
 };
