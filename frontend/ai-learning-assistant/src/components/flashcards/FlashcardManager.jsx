@@ -9,7 +9,6 @@ import {
     ArrowLeft,
     Sparkles,
     Brain,
-    PenLine,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import moment from "moment";
@@ -19,9 +18,6 @@ import aiService from "../../services/aiService";
 import Spinner from "../common/Spinner";
 import Modal from "../common/Modal";
 import Flashcard from "./Flashcard";
-import WhiteboardEditor from "../whiteboard/WhiteboardEditor";
-import whiteboardService from "../../services/whiteboardService";
-import { publishWhiteboardUpdate } from "../../utils/whiteboardEvents";
 
 const FlashcardManager = ({ documentId }) => {
 
@@ -33,8 +29,6 @@ const FlashcardManager = ({ documentId }) => {
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [setToDelete, setSetToDelete] = useState(null);
-    const [showNotes, setShowNotes] = useState(false);
-    const [reviewingCardId, setReviewingCardId] = useState("");
 
     const fetchFlashcardSets = useCallback(async () => {
         try {
@@ -72,6 +66,7 @@ const FlashcardManager = ({ documentId }) => {
 
     const handleNextCard = () => {
         if (selectedSet) {
+            handleReview();
             setCurrentCardIndex(
                 (prevIndex) => (prevIndex + 1) % selectedSet.cards.length
             );
@@ -80,6 +75,7 @@ const FlashcardManager = ({ documentId }) => {
 
     const handlePrevCard = () => {
         if (selectedSet) {
+            handleReview();
             setCurrentCardIndex(
                 (prevIndex) =>
                     (prevIndex - 1 + selectedSet.cards.length) % selectedSet.cards.length
@@ -87,38 +83,16 @@ const FlashcardManager = ({ documentId }) => {
         }
     };
 
-    const handleReview = async (rating) => {
-        const currentCard = selectedSet?.cards[currentCardIndex];
-        if (!currentCard || reviewingCardId) return;
-
-        setReviewingCardId(currentCard._id);
-        try {
-            const response = await flashcardService.reviewFlashcard(currentCard._id, rating);
-            const reviewedCard = response.data?.card;
-            if (reviewedCard) {
-                const updateSet = (set) => set._id === selectedSet._id
-                    ? { ...set, cards: set.cards.map((card) => card._id === reviewedCard._id ? reviewedCard : card) }
-                    : set;
-                const updatedSets = flashcardSets.map(updateSet);
-                setFlashcardSets(updatedSets);
-                setSelectedSet(updateSet(selectedSet));
-            }
-            const dueLabel = response.data?.nextReviewAt ? moment(response.data.nextReviewAt).fromNow() : "soon";
-            toast.success(`Review saved · next review ${dueLabel}.`);
-        } catch {
-            toast.error("Failed to review flashcard.");
-        } finally { setReviewingCardId(""); }
-    };
-
-    const addCurrentCardToWhiteboard = async () => {
+    const handleReview = async () => {
         const currentCard = selectedSet?.cards[currentCardIndex];
         if (!currentCard) return;
+
         try {
-            const title = `Flashcard · ${currentCard.question.slice(0, 70)}`;
-            const board = await whiteboardService.importContent({ contextKey: "flashcards", documentId, title, content: `Question\n${currentCard.question}\n\nAnswer\n${currentCard.answer}` });
-            publishWhiteboardUpdate("flashcards", documentId, board);
-            toast.success("Editable flashcard note added to the whiteboard.");
-        } catch (error) { toast.error(error?.error || error?.message || "Could not add this card to the whiteboard."); }
+            await flashcardService.reviewFlashcard(currentCard._id);
+            toast.success("Flashcard reviewed!");
+        } catch {
+            toast.error("Failed to review flashcard.");
+        }
     };
 
     const handleToggleStar = async (cardId) => {
@@ -187,8 +161,6 @@ const FlashcardManager = ({ documentId }) => {
                     Back to Sets
                 </button>
 
-                <button type="button" onClick={() => void addCurrentCardToWhiteboard()} className="mt-4 inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"><PenLine size={14} />Add this card to the whiteboard</button>
-
                 <div className="flex flex-col items-center space-y-8">
                     <div className="w-full max-w-2xl">
                         <Flashcard
@@ -234,7 +206,6 @@ const FlashcardManager = ({ documentId }) => {
                             />
                         </button>
                     </div>
-                    <div className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-slate-50 p-4"><p className="mb-3 text-center text-xs font-bold text-slate-600">How well did you remember this?</p><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[{ rating: "again", label: "Again", style: "bg-rose-100 text-rose-800 hover:bg-rose-200" }, { rating: "hard", label: "Hard", style: "bg-amber-100 text-amber-800 hover:bg-amber-200" }, { rating: "good", label: "Good", style: "bg-emerald-100 text-emerald-800 hover:bg-emerald-200" }, { rating: "easy", label: "Easy", style: "bg-sky-100 text-sky-800 hover:bg-sky-200" }].map(({ rating, label, style }) => <button key={rating} type="button" disabled={Boolean(reviewingCardId)} onClick={() => void handleReview(rating)} className={`rounded-xl px-3 py-2.5 text-sm font-bold transition disabled:cursor-wait disabled:opacity-50 ${style}`}>{reviewingCardId === currentCard._id ? "Saving…" : label}</button>)}</div><p className="mt-2 text-center text-[10px] text-slate-400">Choosing a rating schedules this card. Moving between cards does not change its review history.</p></div>
                 </div>
             </div>
         );
@@ -368,16 +339,9 @@ const FlashcardManager = ({ documentId }) => {
 
     return (
         <>
-            <div className="mb-4 flex justify-end">
-                <button type="button" onClick={() => setShowNotes((open) => !open)} aria-expanded={showNotes} className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50">
-                    <PenLine size={16} /> {showNotes ? "Close notes" : "Take flashcard notes"}
-                </button>
-            </div>
-            <div className={showNotes ? "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,0.72fr)]" : ""}>
-                <div className="min-w-0 rounded-3xl border border-slate-200/60 bg-white/80 p-8 shadow-xl shadow-slate-200/50 backdrop-blur-xl">
-                    {selectedSet ? renderFlashcardViewer() : renderSetList()}
-                </div>
-                {showNotes && <WhiteboardEditor contextKey="flashcards" documentId={documentId} compact />}
+
+            <div className=" bg-white/80 backdrop-blur-xl border border-slate-200/60 rounded-3xl shadow-xl shadow-slate-200/50 p-8">
+                {selectedSet ? renderFlashcardViewer() : renderSetList()}
             </div>
 
             <Modal

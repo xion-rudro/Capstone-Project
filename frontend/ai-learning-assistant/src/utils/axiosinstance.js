@@ -37,21 +37,12 @@ axiosInstance.interceptors.response.use(
       if (error.response.status === 500) {
         console.error("Server error. Please try again later.");
       }
-      const requestUrl = error.config?.url || '';
-      const isPublicLoginRequest = /\/api\/(auth|admin\/auth)\/login(?:$|\?)/.test(requestUrl);
-      const blockedAccount = error.response.status === 403 && /account has been blocked/i.test(responseData?.error || '');
-      const expiredSession = error.response.status === 401 && !isPublicLoginRequest;
-      if ((expiredSession || blockedAccount) && typeof window !== 'undefined') {
-        let signedInAsAdmin = false;
-        try {
-          signedInAsAdmin = Boolean(JSON.parse(window.localStorage.getItem('user') || '{}').isAdmin);
-        } catch {
-          signedInAsAdmin = false;
-        }
+      if (error.response.status === 401 && typeof window !== 'undefined') {
         window.localStorage.removeItem('token');
         window.localStorage.removeItem('user');
-        const loginPath = signedInAsAdmin ? '/admin/login' : '/login';
-        if (window.location.pathname !== loginPath) window.location.assign(loginPath);
+        if (window.location.pathname !== '/login') {
+          window.location.assign('/login');
+        }
       }
     } else if (error.code === "ECONNABORTED") {
       console.error("Request timeout. Please try again.");

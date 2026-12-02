@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { useParams, Link, useSearchParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import documentService from "../../services/documentService";
 import Spinner from "../../components/common/Spinner";
 import toast from "react-hot-toast";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import PageHeader from "../../components/common/PageHeader";
 import Tabs from "../../components/common/Tabs";
-import DocumentNotesPanel from "../../components/notes/DocumentNotesPanel";
 
 import ChatInterface from "../../components/Chat/ChatInterface";
 import AIActions from "../../components/ai/AiAction";
@@ -15,31 +14,12 @@ import QuizManager from "../../components/quizzes/QuizManager";
 
 const DocumentDetailPage = () => {
   const { id } = useParams();
-  const [searchParams, setSearchParams] = useSearchParams();
 
   const [document, setDocument] = useState(null);
   const [loading, setLoading] = useState(true);
   const [pdfUrl, setPdfUrl] = useState(null);
   const [pdfLoading, setPdfLoading] = useState(true);
-  const [pdfError, setPdfError] = useState('');
-  const [pdfAttempt, setPdfAttempt] = useState(0);
-  const pageNumber = Math.max(1, Number(searchParams.get("page")) || 1);
-  const requestedTab = searchParams.get("tab");
-  const activeTab = ["Content", "Chat", "AI Actions", "Flashcards", "Quizzes"].includes(requestedTab) ? requestedTab : "Content";
-
-  const changeTab = (tab) => {
-    const next = new URLSearchParams(searchParams);
-    next.set("tab", tab);
-    setSearchParams(next, { replace: true });
-  };
-
-  const openPage = (page) => {
-    const requestedPage = Math.max(1, Number(page) || 1);
-    const next = new URLSearchParams(searchParams);
-    next.set("page", String(requestedPage));
-    next.set("tab", "Content");
-    setSearchParams(next, { replace: true });
-  };
+  const [activeTab, setActiveTab] = useState("Content");
 
   
   useEffect(() => {
@@ -78,21 +58,18 @@ const DocumentDetailPage = () => {
 
     let active = true;
     let objectUrl;
-    Promise.resolve().then(() => {
-      if (!active) return null;
-      setPdfUrl(null);
-      setPdfLoading(true);
-      setPdfError('');
-      return documentService.getDocumentFile(id);
-    }).then((fileBlob) => {
-        if (!fileBlob) return;
+    setPdfUrl(null);
+    setPdfLoading(true);
+
+    documentService.getDocumentFile(id)
+      .then((fileBlob) => {
         objectUrl = URL.createObjectURL(fileBlob);
         if (active) setPdfUrl(objectUrl);
         else URL.revokeObjectURL(objectUrl);
       })
       .catch((error) => {
         if (active) {
-          setPdfError(error?.message || error?.error || 'Failed to load the PDF.');
+          toast.error(error?.message || error?.error || "Failed to load the PDF.");
         }
       })
       .finally(() => {
@@ -103,30 +80,67 @@ const DocumentDetailPage = () => {
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [document?.data?._id, id, pdfAttempt]);
+  }, [document?.data?._id, id]);
 
-  const retryPdf = () => setPdfAttempt((attempt) => attempt + 1);
+  // Render Document Content
+  const renderContent = () => {
+    if (!document?.data?.fileId && !document?.data?.filePath) {
+      return (
+        <div className="p-6 text-center text-slate-500">
+          PDF not available.
+        </div>
+      );
+    }
 
-  const renderContent = () => <DocumentNotesPanel
-    documentId={id}
-    documentTitle={document?.data?.title || "Document"}
-    pdfUrl={pdfUrl}
-    pdfLoading={pdfLoading}
-    pdfError={pdfError}
-    onRetryPdf={retryPdf}
-    numPages={document?.data?.numPages || 0}
-    pageNumber={pageNumber}
-    onPageChange={openPage}
-  />;
+    return (
+      <div className="document-viewer bg-white rounded-xl border border-slate-200 overflow-hidden">
+        {/* PDF Header */}
+        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200">
+          <span className="text-sm font-semibold text-slate-700">
+            Document Viewer
+          </span>
+
+          {pdfUrl && (
+            <a
+              href={pdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-sm font-medium text-emerald-600 hover:text-emerald-700 transition-colors"
+            >
+              <ExternalLink size={16} />
+              Open in new tab
+            </a>
+          )}
+        </div>
+
+        {/* PDF Viewer */}
+        {pdfLoading ? (
+          <div className="document-viewer-loading">Loading PDF…</div>
+        ) : pdfUrl ? (
+          <div className="document-viewer-frame">
+            <iframe
+              src={pdfUrl}
+              className="w-full h-full"
+              title="PDF Viewer"
+              frameBorder="0"
+              style={{ colorScheme: "light" }}
+            />
+          </div>
+        ) : (
+          <div className="document-viewer-loading">PDF unavailable.</div>
+        )}
+      </div>
+    );
+  };
 
   // Render Chat Tab
   const renderChat = () => {
-    return <ChatInterface onOpenSource={openPage} />;
+    return <ChatInterface />;
   };
 
   // Render AI Actions Tab
   const renderAIActions = () => {
-    return <AIActions onOpenSource={openPage} />;
+    return <AIActions />;
   };
 
   // Render Flashcards Tab
@@ -213,7 +227,7 @@ const DocumentDetailPage = () => {
       <Tabs
         tabs={document.data.status === "ready" ? tabs : tabs.filter((tab) => tab.name === "Content")}
         activeTab={activeTab}
-        setActiveTab={changeTab}
+        setActiveTab={setActiveTab}
       />
     </div>
   );

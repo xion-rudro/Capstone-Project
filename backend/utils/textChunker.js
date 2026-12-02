@@ -5,7 +5,7 @@
  * @param {number} overlap - Number of words to overlap between chunks
  * @returns {Array<{content: string, chunkIndex: number, pageNumber: number}>}
  */
-export const chunkText = (text, chunkSize = 500, overlap = 50, pageNumber = 0) => {
+export const chunkText = (text, chunkSize = 500, overlap = 50) => {
   if (!text || text.trim().length === 0) {
     return [];
   }
@@ -35,7 +35,7 @@ export const chunkText = (text, chunkSize = 500, overlap = 50, pageNumber = 0) =
         chunks.push({
           content: currentChunk.join('\n\n'),
           chunkIndex: chunkIndex++,
-          pageNumber,
+          pageNumber: 0,
         });
         currentChunk = [];
         currentWordCount = 0;
@@ -47,7 +47,7 @@ export const chunkText = (text, chunkSize = 500, overlap = 50, pageNumber = 0) =
         chunks.push({
           content: chunkWords.join(' '),
           chunkIndex: chunkIndex++,
-          pageNumber,
+          pageNumber: 0,
         });
         if (i + chunkSize >= paragraphWords.length) break;
       }
@@ -59,7 +59,7 @@ export const chunkText = (text, chunkSize = 500, overlap = 50, pageNumber = 0) =
       chunks.push({
         content: currentChunk.join('\n\n'),
         chunkIndex: chunkIndex++,
-        pageNumber,
+        pageNumber: 0,
       });
 
       // Create overlap from previous chunk
@@ -81,7 +81,7 @@ export const chunkText = (text, chunkSize = 500, overlap = 50, pageNumber = 0) =
     chunks.push({
       content: currentChunk.join('\n\n'),
       chunkIndex: chunkIndex++,
-      pageNumber,
+      pageNumber: 0,
     });
   }
 
@@ -93,7 +93,7 @@ export const chunkText = (text, chunkSize = 500, overlap = 50, pageNumber = 0) =
       chunks.push({
         content: chunkWords.join(' '),
         chunkIndex: chunkIndex++,
-        pageNumber,
+        pageNumber: 0,
       });
       if (i + chunkSize >= allWords.length) break;
     }
@@ -127,7 +127,15 @@ export const findRelevantChunks = (chunks, query, maxChunks = 3) => {
     .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) // Escape regex special chars
     .filter((w) => w.length > 2 && !stopWords.has(w));
 
-  if (queryWords.length === 0) return [];
+  if (queryWords.length === 0) {
+    // Return clean chunk objects without Mongoose metadata
+    return chunks.slice(0, maxChunks).map((chunk) => ({
+      content: chunk.content,
+      chunkIndex: chunk.chunkIndex,
+      pageNumber: chunk.pageNumber,
+      _id: chunk._id,
+    }));
+  }
 
   const scoredChunks = chunks.map((chunk, index) => {
     const content = chunk.content.toLowerCase();
@@ -173,7 +181,7 @@ export const findRelevantChunks = (chunks, query, maxChunks = 3) => {
   });
 
   return scoredChunks
-    .filter((chunk) => chunk.score > 0 && chunk.rawScore >= 3 && chunk.matchedWords > 0)
+    .filter((chunk) => chunk.score > 0)
     .sort((a, b) => {
       if (b.score !== a.score) {
         return b.score - a.score;
@@ -184,16 +192,4 @@ export const findRelevantChunks = (chunks, query, maxChunks = 3) => {
       return a.chunkIndex - b.chunkIndex;
     })
     .slice(0, maxChunks);
-};
-
-
-export const chunkPages = (pages, chunkSize = 500, overlap = 50) => {
-  const chunks = [];
-  for (const page of pages || []) {
-    const pageNumber = Number(page?.num || page?.pageNumber);
-    if (!Number.isInteger(pageNumber) || pageNumber < 1 || typeof page.text !== 'string' || !page.text.trim()) continue;
-    const pageChunks = chunkText(page.text, chunkSize, overlap, pageNumber);
-    pageChunks.forEach((chunk) => chunks.push({ ...chunk, chunkIndex: chunks.length }));
-  }
-  return chunks;
 };

@@ -8,10 +8,6 @@ import {
   User,
   LogOut,
   BookOpen,
-  CalendarDays,
-  Target,
-  StickyNote,
-  PenLine,
   X
 } from 'lucide-react';
 
@@ -28,10 +24,6 @@ const Sidebar = ({ isSidebarOpen, toggleSidebar }) => {
     { to: '/dashboard', icon: LayoutDashboard, text: 'Dashboard' },
     { to: '/documents', icon: FileText, text: 'Documents' },
     { to: '/flashcards', icon: BookOpen, text: 'Flashcards' },
-    { to: '/study-plan', icon: CalendarDays, text: 'Study Plan' },
-    { to: '/mastery', icon: Target, text: 'Review Recommendations' },
-    { to: '/notes', icon: StickyNote, text: 'Notes & Bookmarks' },
-    { to: '/whiteboard', icon: PenLine, text: 'Whiteboard' },
     { to: '/profile', icon: User, text: 'Profile' },
   ];
 

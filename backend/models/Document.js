@@ -38,8 +38,6 @@ const documentSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
-    numPages: { type: Number, default: 0 },
-    pages: [{ pageNumber: { type: Number, required: true }, text: { type: String, default: '' } }],
     chunks: [
       {
         content: {

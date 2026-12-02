@@ -18,7 +18,6 @@ export const extractTextFromPDF = async (pdfBuffer) => {
       return {
         text: data.text,
         numPages: data.total,
-        pages: (data.pages || []).map((page) => ({ num: page.num, text: page.text || '' })),
       };
     } finally {
       await parser.destroy();

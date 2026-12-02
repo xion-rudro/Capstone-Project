@@ -1,17 +1,10 @@
 import mongoose from 'mongoose';
 
-const aiRequestSchema = new mongoose.Schema(
-  {
-    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    action: { type: String, required: true, maxlength: 100 },
-    status: { type: String, enum: ['success', 'failed'], required: true },
-    statusCode: { type: Number, required: true },
-    durationMs: { type: Number, required: true, min: 0 },
-  },
-  { timestamps: { createdAt: true, updatedAt: false } }
-);
+const aiRequestSchema = new mongoose.Schema({
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+  chatId: { type: mongoose.Schema.Types.ObjectId, ref: 'ChatHistory' },
+  status: { type: String, enum: ['success', 'error', 'not_configured'], required: true },
+  durationMs: { type: Number, default: null }
+}, { timestamps: true });
 
-aiRequestSchema.index({ createdAt: -1 });
-
-const AiRequest = mongoose.model('AiRequest', aiRequestSchema);
-export default AiRequest;
+export default mongoose.model('AIRequest', aiRequestSchema);

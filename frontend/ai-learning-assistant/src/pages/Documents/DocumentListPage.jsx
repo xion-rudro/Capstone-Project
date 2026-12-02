@@ -65,8 +65,7 @@ const DocumentListPage = () => {
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => void fetchLibrary(), 0);
-    return () => window.clearTimeout(timer);
+    void fetchLibrary();
   }, [fetchLibrary]);
 
   const selectedSubject = subjects.find((subject) => getId(subject) === selectedSubjectId);

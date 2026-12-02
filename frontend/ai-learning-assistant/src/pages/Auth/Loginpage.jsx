@@ -21,10 +21,10 @@ const LoginPage = () => {
     setLoading(true);
 
     try {
-      const { token, user: loggedInUser } = await authService.login(email, password);
-      login(loggedInUser, token);
+      const { token, user } = await authService.login(email, password);
+      login(user, token);
       toast.success('Logged in successfully!');
-      navigate(loggedInUser?.isAdmin ? '/admin' : '/dashboard');
+      navigate('/dashboard');
     } catch (err) {
       const message = err?.message || 'Failed to login. Please check your credentials.';
       setError(message);
@@ -133,8 +133,8 @@ const LoginPage = () => {
             </button>
           </form>
 
-          <div className="mt-8 border-t border-slate-200/60 pt-6">
-            <p className="mb-4 text-center text-sm text-slate-600">
+          <div className="mt-8 pt-6 border-t border-slate-200/60">
+            <p className="text-center text-sm text-slate-600">
               Don't have an account?{' '}
               <Link
                 to="/register"
@@ -142,10 +142,6 @@ const LoginPage = () => {
               >
                 Sign up
               </Link>
-            </p>
-            <p className="text-center text-xs text-slate-500">
-              Administrator?{' '}
-              <Link to="/admin/login" className="font-semibold text-emerald-700 hover:text-emerald-800">Sign in to the admin console</Link>
             </p>
           </div>
         </div>

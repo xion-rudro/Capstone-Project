@@ -7,7 +7,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Trash2,
-  PenLine,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -19,7 +18,6 @@ import EmptyState from "../../components/common/EmptyState";
 import Button from "../../components/common/Button";
 import Modal from "../../components/common/Modal";
 import Flashcard from "../../components/flashcards/Flashcard";
-import WhiteboardEditor from "../../components/whiteboard/WhiteboardEditor";
 
 const FlashcardPage = () => {
   const { id: documentId, setId } = useParams();
@@ -32,7 +30,6 @@ const FlashcardPage = () => {
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [showNotes, setShowNotes] = useState(false);
 
   const fetchFlashcards = useCallback(async () => {
     try {
@@ -194,10 +191,7 @@ const FlashcardPage = () => {
       </div>
 
       <PageHeader title="Flashcards">
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setShowNotes((open) => !open)} aria-expanded={showNotes} className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50">
-            <PenLine size={16} /> {showNotes ? "Close notes" : "Take notes"}
-          </button>
+        <div className="flex gap-2">
           {!loading && flashcards.length > 0 ? (
             <Button
               onClick={() => setIsDeleteModalOpen(true)}
@@ -221,10 +215,7 @@ const FlashcardPage = () => {
         </div>
       </PageHeader>
 
-      <div className={showNotes ? "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,0.72fr)]" : ""}>
-        <div className="min-w-0">{renderFlashcardContent()}</div>
-        {showNotes && <WhiteboardEditor contextKey="flashcards" documentId={documentId} compact />}
-      </div>
+      {renderFlashcardContent()}
 
       <Modal
         isOpen={isDeleteModalOpen}

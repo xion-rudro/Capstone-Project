@@ -4,13 +4,12 @@ import AppLayout from  '../layout/AppLayout';
 import useAuth from '../../context/useAuth';
 
 const ProtectedRoute = () => {
-  const { isAuthenticated, loading, user } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
   
 
     if(loading){
         return <div>Loading... </div>;
     }
-  if (isAuthenticated && user?.isAdmin) return <Navigate to="/admin" replace />;
   return isAuthenticated ?(
     <AppLayout>
         <Outlet />
