@@ -79,101 +79,8 @@ ${text.substring(0, 15000)}`;
   }
 };
 
-/**
- * Generate quiz questions
- * @param {string} text - Document text
- * @param {number} numQuestions - Number of questions
- * @returns {Promise<Array<{question: string, options: Array<string>, correctAnswer: string, explanation: string, difficulty: string}>>}
- */
-export const generateQuiz = async (text, numQuestions = 5) => {
-  const prompt = `Create exactly ${numQuestions} multiple choice questions using only the source text below.
-Each question must have four distinct answer options. Set correctAnswer to exactly one of the options. Include a short explanation and a difficulty of easy, medium, or hard.
 
-Text:
-${text.substring(0, 15000)}`;
 
-  try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.5-flash-lite',
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: 'ARRAY',
-          items: {
-            type: 'OBJECT',
-            properties: {
-              question: { type: 'STRING' },
-              options: { type: 'ARRAY', items: { type: 'STRING' } },
-              correctAnswer: { type: 'STRING' },
-              explanation: { type: 'STRING' },
-              difficulty: {
-                type: 'STRING',
-                enum: ['easy', 'medium', 'hard'],
-              },
-            },
-            required: ['question', 'options', 'correctAnswer', 'explanation', 'difficulty'],
-          },
-        },
-      },
-    });
-
-    const generatedText = response.text;
-    if (!generatedText) {
-      throw new Error('Gemini returned an empty quiz response');
-    }
-
-    const generatedQuestions = JSON.parse(generatedText);
-    if (!Array.isArray(generatedQuestions)) {
-      throw new Error('Gemini returned quiz questions in an invalid format');
-    }
-
-    return generatedQuestions
-      .map((item) => {
-        if (!item || typeof item !== 'object') return null;
-        const options = Array.isArray(item.options)
-          ? item.options
-            .filter((option) => typeof option === 'string')
-            .map((option) => option.trim())
-            .filter(Boolean)
-          : [];
-        const correctAnswer = typeof item.correctAnswer === 'string'
-          ? options.find((option) => option.toLowerCase() === item.correctAnswer.trim().toLowerCase())
-          : undefined;
-
-        if (
-          typeof item.question !== 'string' ||
-          !item.question.trim() ||
-          options.length !== 4 ||
-          new Set(options.map((option) => option.toLowerCase())).size !== 4 ||
-          !correctAnswer
-        ) {
-          return null;
-        }
-
-        return {
-          question: item.question.trim(),
-          options,
-          correctAnswer,
-          explanation: typeof item.explanation === 'string' ? item.explanation.trim() : '',
-          difficulty: ['easy', 'medium', 'hard'].includes(item.difficulty)
-            ? item.difficulty
-            : 'medium',
-        };
-      })
-      .filter(Boolean)
-      .slice(0, numQuestions);
-  } catch (error) {
-    console.error('Gemini API error:', error);
-    throw new Error('Failed to generate quiz');
-  }
-};
-
-/**
- * Generate a concise summary of text
- * @param {string} text - Document text
- * @returns {Promise<string>}
- */
 export const generateSummary = async (text) => {
   const prompt = `Provide a concise summary of the following text, highlighting the key concepts, main ideas, and important details.
 Keep the summary clear and structured.
@@ -200,33 +107,6 @@ ${text.substring(0, 20000)}`;
  * @param {Array<Object>} chunks - Relevant document chunks
  * @returns {Promise<string>}
  */
-export const chatWithContext = async (question, chunks) => {
-  const context = chunks
-    .map((c, i) => `[Chunk ${i + 1}]\n${c.content}`)
-    .join('\n\n');
-
-  const prompt = `Based on the following context from a document, analyze the context and answer the user's question accurately.
-If the answer is not in the context, say so.
-
-Context:
-${context}
-
-Question: ${question}
-
-Answer:`;
-
-  try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.5-flash-lite',
-      contents: prompt,
-    });
-
-    return response.text;
-  } catch (error) {
-    console.error('Gemini API error:', error);
-    throw new Error('Failed to process chat request');
-  }
-};
 
 /**
  * Explain a specific concept
@@ -253,4 +133,63 @@ ${context.substring(0, 10000)}`;
     console.error('Gemini API error:', error);
     throw new Error('Failed to explain concept');
   }
+};
+
+export const generateAdaptiveSchedule = async ({ goal, availableMinutesPerDay, days, topics }) => {
+  const prompt = `Build a realistic study schedule using only the supplied topics and dates. The learner has ${availableMinutesPerDay} available minutes per day for ${days.length} days. Goal: ${goal}. Prioritize explicitly prioritized topics, low mastery, low self-rated understanding and overdue revision. Revisit weak topics after a gap when the horizon allows. Do not overload a day or invent topics. Return exactly one topic assignment for every day, preserving dayNumber and topicId. JSON only.\n\nDays:\n${JSON.stringify(days)}\nTopic evidence:\n${JSON.stringify(topics)}`;
+  const response = await ai.models.generateContent({
+    model: 'gemini-3.5-flash-lite',
+    contents: prompt,
+    config: {
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            dayNumber: { type: 'NUMBER' },
+            topicId: { type: 'STRING' },
+            focusReason: { type: 'STRING' },
+          },
+          required: ['dayNumber', 'topicId', 'focusReason'],
+        },
+      },
+    },
+  });
+  const schedule = JSON.parse(response.text || '[]');
+  if (!Array.isArray(schedule)) throw new Error('AI returned an invalid schedule');
+  return schedule;
+};
+
+export const generateMindMap = async (topic, sourceText) => {
+  const prompt = `Create a compact mind map for the topic "${topic}" using only the source excerpts below. Return one central node followed by 4-10 concise child nodes. Each child node should have parentId "root" unless a useful hierarchy is clear. Do not invent facts not in the excerpts. Return JSON only.\n\nSource excerpts:\n${sourceText}`;
+  const response = await ai.models.generateContent({
+    model: 'gemini-3.5-flash-lite',
+    contents: prompt,
+    config: {
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: { id: { type: 'STRING' }, label: { type: 'STRING' }, parentId: { type: 'STRING' } },
+          required: ['id', 'label', 'parentId'],
+        },
+      },
+    },
+  });
+  const nodes = JSON.parse(response.text || '[]');
+  if (!Array.isArray(nodes) || nodes.length < 2) throw new Error('AI could not build a mind map from this source');
+  return nodes.slice(0, 11).map((node, index) => ({
+    id: index === 0 ? 'root' : `node-${index}`,
+    label: String(node.label || '').trim().slice(0, 180),
+    parentId: index === 0 ? '' : String(node.parentId || 'root').slice(0, 40),
+  })).filter((node) => node.label);
+};
+
+export const assistWhiteboard = async (action, boardText, sourceText = '') => {
+  const verb = action === 'improve' ? 'suggest concrete improvements to the diagram for clarity and accuracy' : 'explain the diagram clearly to a student';
+  const prompt = `You are a careful study assistant. ${verb}. Ground factual claims in the selected PDF excerpts when supplied; if there are no excerpts, explain only what can be inferred from the diagram text and label any uncertainty. Do not invent diagram elements. Keep the response practical and concise.\n\nDiagram elements:\n${boardText.slice(0, 8000)}\n\nPDF excerpts:\n${sourceText.slice(0, 8000) || 'No PDF excerpts provided.'}`;
+  const response = await ai.models.generateContent({ model: 'gemini-3.5-flash-lite', contents: prompt });
+  return response.text || 'The AI did not return a suggestion.';
 };

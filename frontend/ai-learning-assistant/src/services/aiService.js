@@ -44,10 +44,21 @@ const explainConcept = async (documentId, concept) => {
 };
 
 
+const generateMindMap = async (documentId, topic) => {
+  try { const response = await axiosInstance.post(API_PATHS.AI.MIND_MAP, { documentId, topic }); return response.data?.data; }
+  catch (error) { throw error.response?.data || { message: 'Failed to create a mind map' }; }
+};
+
+const assistWhiteboard = async (action, elements, documentId) => {
+  try { const response = await axiosInstance.post(API_PATHS.AI.WHITEBOARD_ASSIST, { action, elements, documentId }); return response.data?.data; }
+  catch (error) { throw error.response?.data || { message: 'Failed to review the whiteboard' }; }
+};
+
 const aiService = {
   generateFlashcards,
   generateSummary,
   explainConcept,
+  assistWhiteboard,
 };
 
 export default aiService;

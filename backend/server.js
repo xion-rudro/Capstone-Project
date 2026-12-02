@@ -12,6 +12,8 @@ import documentRoutes from './routes/documentRoutes.js';
 import flashcardRoutes from './routes/flashcardRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
 import subjectRoutes from './routes/subjectRoutes.js';
+import notesRoutes from './routes/notesRoutes.js';
+import whiteboardRoutes from './routes/whiteboardRoutes.js';
 // Initialize Express app
 const app = express();
 
@@ -33,6 +35,8 @@ app.use('/api/documents', documentRoutes);
 app.use('/api/subjects', subjectRoutes);
 app.use('/api/flashcards', flashcardRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/notes', notesRoutes);
+app.use('/api/whiteboards', whiteboardRoutes);
 
 // 404 handler
 app.use((req, res) => {
